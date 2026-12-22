@@ -1,0 +1,11 @@
+mod = [
+	"shutUpUbersreikFive"
+]
+
+package = [
+	"resource_packages/shutUpUbersreikFive/shutUpUbersreikFive"
+]
+
+lua = [
+	"scripts/mods/shutUpUbersreikFive/*"
+]
