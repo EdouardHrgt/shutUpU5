@@ -48,9 +48,9 @@ return {
 		zh = "关闭敌人提示语音",
 	},
 	block_alerts_description = {
-		en = "Heroes calling out specials, monsters and bosses (\"Gutter Runner!\", \"Rat Ogre!\"). Useful to spot them: off by default.",
-		fr = "Les héros qui annoncent les spéciaux, monstres et boss (« Gutter Runner ! », « Rat-Ogre ! »). Utile pour les repérer : désactivé par défaut.",
-		ru = "Герои объявляют специальных врагов, чудовищ и боссов («Крысолов!», «Крысоогр!»). Полезно для их обнаружения: по умолчанию выключено.",
-		zh = "英雄提示特殊敌人、怪物和首领（“剥皮者！”“鼠人巨魔！”）。有助于发现它们：默认关闭。",
+		en = "Heroes calling out specials, monsters and bosses (\"Gutter Runner!\", \"Rat Ogre!\"). Useful to spot them.",
+		fr = "Les héros qui annoncent les spéciaux, monstres et boss (« Gutter Runner ! », « Rat-Ogre ! »). Utiles pour les repérer.",
+		ru = "Герои объявляют специальных врагов, чудовищ и боссов («Крысолов!», «Крысоогр!»). Полезно для их обнаружения.",
+		zh = "英雄提示特殊敌人、怪物和首领（“剥皮者！”“鼠人巨魔！”）。有助于发现它们。",
 	},
 }

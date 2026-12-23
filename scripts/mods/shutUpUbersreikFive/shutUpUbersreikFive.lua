@@ -4,7 +4,7 @@
 --   * discussions entre héros (en mission et au Keep) ;
 --   * narration de mission (Lohner, Olesya, PNJ, commentaires du niveau) ;
 --   * réactions et capacités (objets ramassés, capacité de carrière...) ;
---   * annonces d'ennemis (« Gutter Runner ! », « Rat-Ogre ! »...), désactivé par défaut.
+--   * annonces d'ennemis (« Gutter Runner ! », « Rat-Ogre ! »...).
 -- Les répliques des boss eux-mêmes restent toujours actives.
 --
 -- Le blocage se fait seulement chez toi, au moment où le jeu joue la réplique :
@@ -13,7 +13,7 @@ local mod = get_mod("shutUpUbersreikFive")
 
 -- TEST : écrit dans le journal du jeu chaque réplique jouée ou bloquée
 -- (lignes [SUUF]). À mettre à false avant la publication.
-local DEBUG_LOG = true
+local DEBUG_LOG = false
 
 local function debug_log(text, ...)
 	if DEBUG_LOG then
@@ -43,8 +43,6 @@ local GROUPS = {
 	},
 }
 
--- Réglage désactivé par défaut (les autres sont activés par défaut).
-local DEFAULT_OFF = { block_alerts = true }
 
 local blocked = {}
 
@@ -52,13 +50,7 @@ local function refresh_blocked()
 	blocked = {}
 
 	for setting_id, categories in pairs(GROUPS) do
-		local value = mod:get(setting_id)
-
-		if value == nil then
-			value = not DEFAULT_OFF[setting_id]
-		end
-
-		if value then
+		if mod:get(setting_id) ~= false then
 			for _, category in ipairs(categories) do
 				blocked[category] = true
 			end
@@ -93,20 +85,39 @@ local function hook_when_ready(kind, class_name, method, callback)
 end
 
 -- Le jeu appelle cette fonction chez chaque joueur pour jouer une réplique
--- (son + sous-titre). Si sa catégorie est coupée, on ne la joue pas.
+-- (son + sous-titre). Si sa catégorie est coupée, on la laisse « jouer » en
+-- silence : le jeu la marque comme jouée pour un personnage qui n'est pas le
+-- tien, donc ni son ni sous-titre chez toi.
+-- On ne saute PAS la fonction : chez l'hôte, elle note aussi qui est en train
+-- de parler. Sans ça, l'hôte croit que personne ne parle, relance aussitôt
+-- d'autres répliques, et ses invités les entendent en double (effet d'écho).
+local SILENT_PROFILE = "shut_up_ubersreik_five"
+
 hook_when_ready("hook", "DialogueSystem", "rpc_play_dialogue_event", function(func, self, channel_id, go_id, is_level_unit, dialogue_id, dialogue_index, ...)
 	local dialogue_name = NetworkLookup.dialogues[dialogue_id]
 	local dialogue = dialogue_name and self._dialogues and self._dialogues[dialogue_name]
 
-	if dialogue and blocked[dialogue.category] then
-		debug_log("bloquée : %s (%s)", tostring(dialogue_name), tostring(dialogue.category))
+	if not (dialogue and blocked[dialogue.category]) then
+		debug_log("jouée : %s (%s)", tostring(dialogue_name), tostring(dialogue and dialogue.category))
 
-		return
+		return func(self, channel_id, go_id, is_level_unit, dialogue_id, dialogue_index, ...)
 	end
 
-	debug_log("jouée : %s (%s)", tostring(dialogue_name), tostring(dialogue and dialogue.category))
+	debug_log("coupée : %s (%s)", tostring(dialogue_name), tostring(dialogue.category))
 
-	return func(self, channel_id, go_id, is_level_unit, dialogue_id, dialogue_index, ...)
+	local intended = dialogue.intended_player_profile
+
+	dialogue.intended_player_profile = SILENT_PROFILE
+
+	local ok, result = pcall(func, self, channel_id, go_id, is_level_unit, dialogue_id, dialogue_index, ...)
+
+	dialogue.intended_player_profile = intended
+
+	if not ok then
+		error(result, 0)
+	end
+
+	return result
 end)
 
 -- Répliques déclenchées directement par le script de la carte (son + sous-titre),
